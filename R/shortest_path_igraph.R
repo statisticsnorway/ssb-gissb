@@ -1,72 +1,77 @@
 # -*- coding: utf-8 -*-
 
-
 #' Shortest path (igraph)
 #'
-#' The function `shortest_path_igraph` can be used to calculate the shortest path (either in minutes or meters) between nodes in the Norwegian road network. The function can also return the node link, i.e. path, that the shortest path consists of.
+#' @title Calculate shortest path or extract route geometry with igraph
+#' @description The function `shortest_path_igraph` calculates the shortest
+#'   path (either in minutes or meters) between a `from_node_ID` and
+#'   `to_node_ID` in an `igraph` / `tbl_graph` road network object. The function
+#'   can also return the node and edge links that the shortest path consists of.
+#'   Before the function can be used, the road network must be converted to a
+#'   `tbl_graph` object with [GISSB::vegnett_to_R()].
 #'
-#' Before the function can be used, the road network must be converted to a `tbl_graph` object. This can be done with the function [GISSB::vegnett_to_R()]). There objects `graph` and `edges` needs to be loaded.
+#' @param from_node_ID Numeric or integer origin node ID (if multiple node IDs
+#'   are to be used, see [GISSB::shortest_path_cppRouting()]).
+#' @param to_node_ID Numeric or integer destination node ID (if multiple node IDs
+#'   are to be used, see [GISSB::shortest_path_cppRouting()]).
+#' @param graph_object A `tbl_graph` or `igraph` object representing the road
+#'   network, created by [GISSB::vegnett_to_R()].
+#' @param unit Character string with `"minutes"` or `"meters"`. Default is
+#'   `"minutes"`.
+#' @param path Logical. If `TRUE`, returns the `igraph::shortest_paths()` result
+#'   object (for use with [GISSB::path_leaflet()]). If `FALSE` (default), returns
+#'   a one-row `tibble` with the total `length` along the shortest path.
 #'
-#' @param from_node_ID Numeric value with the from node ID (if multiple node ID’s are to be used, see the function [GISSB::shortest_path_cppRouting()]).
-#' @param to_node_ID Numeric value with the to node ID (if multiple node ID’s are to be used, see the function [GISSB::shortest_path_cppRouting()]).
-#' @param graph_object The road network structured as a tidy graph (`tbl_graph` object). This can be created with the function [GISSB::vegnett_to_R()].
-#' @param unit Character vector with `minutes` to calculate the shortest path in minutes or `meters` for the shortest path in meters.
-#' @param path Logical. If `TRUE` the node link with the shortest path is returned.
-#'
-#' @returns Vector with the shortest path in minutes or meters. If `path = TRUE` the node link that the shortest path consists of is returned.
-#' @export
+#' @return If `path = FALSE`, a `tibble` with column `length`. If `path = TRUE`,
+#'   the list returned by `igraph::shortest_paths()`.
 #'
 #' @examples
-#' shortest_path_igraph(from_node_ID = 25,
-#'                      to_node_ID = 33,
-#'                      unit = "minutes",
-#'                      graph_object = graph_sampledata)
+#' shortest_path_igraph(
+#'   from_node_ID = 25,
+#'   to_node_ID = 33,
+#'   unit = "minutes",
+#'   graph_object = graph_sampledata
+#' )
 #'
-#' shortest_path_igraph(from_node_ID = 25,
-#'                      to_node_ID = 33,
-#'                      unit = "meters",
-#'                      graph_object = graph_sampledata)
+#' shortest_path_igraph(
+#'   from_node_ID = 25,
+#'   to_node_ID = 33,
+#'   unit = "meters",
+#'   graph_object = graph_sampledata
+#' )
 #'
-#' shortest_path_igraph(from_node_ID = 25,
-#'                      to_node_ID = 33,
-#'                      unit = "minutes",
-#'                      path = TRUE,
-#'                      graph_object = graph_sampledata)
+#' shortest_path_igraph(
+#'   from_node_ID = 25,
+#'   to_node_ID = 33,
+#'   unit = "minutes",
+#'   path = TRUE,
+#'   graph_object = graph_sampledata
+#' )
 #'
 #' @encoding UTF-8
-#'
-#'
-
-shortest_path_igraph <- function(from_node_ID,
-                                 to_node_ID,
-                                 graph_object = graph,
-                                 unit = "minutes",
-                                 path = FALSE) {
-
+#' @export
+shortest_path_igraph <- function(
+    from_node_ID,
+    to_node_ID,
+    graph_object = graph,
+    unit = "minutes",
+    path = FALSE
+) {
+  graph_object <- suppressMessages(igraph::upgrade_graph(graph_object))
+  unit_vals <- igraph::edge_attr(graph_object, unit)
   path_graph <- igraph::shortest_paths(
     graph = graph_object,
     from = from_node_ID,
     to = to_node_ID,
-    output = 'both',
-    weights = graph_object %>% tidygraph::activate(edges) %>% dplyr::pull(!!as.name(unit))
-
+    output = "both",
+    weights = as.numeric(unit_vals)
   )
 
-  path_graph_length <- graph_object %>%
-    igraph::subgraph.edges(eids = path_graph$epath %>%
-                             unlist()) %>%
-    tidygraph::as_tbl_graph()
-
-  distance <- path_graph_length %>%
-    tidygraph::activate(edges) %>%
-    tibble::as_tibble() %>%
-    dplyr::summarise(length = sum(!!as.name(unit)))
-
-
-  if (path == TRUE) {
+  if (isTRUE(path)) {
     return(path_graph)
-  } else {
-    return(distance)
   }
 
+  eids <- as.integer(unlist(path_graph$epath))
+  distance <- tibble::tibble(length = sum(unit_vals[eids]))
+  return(distance)
 }

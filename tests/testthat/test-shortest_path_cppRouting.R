@@ -1,33 +1,35 @@
+testthat::test_that("shortest_path_cppRouting works for all, min, and max in minutes and meters", {
+  from_ids <- c(1, 5, 10, 25, 30)
+  to_ids <- c(15, 20, 32, 33)
 
-testthat::test_that("Testing shortest_paths_cppRouting", {
+  res_all <- shortest_path_cppRouting(
+    from_node_ID = from_ids,
+    to_node_ID = to_ids,
+    unit = "minutes",
+    dist = "all",
+    graph_cppRouting_object = graph_cppRouting_minutes_sampledata
+  )
+  testthat::expect_s3_class(res_all, "data.frame")
+  testthat::expect_equal(nrow(res_all), length(from_ids) * length(to_ids))
+  testthat::expect_true(all(c("from_nodeID", "to_nodeID", "minutes") %in% names(res_all)))
 
-  vegnett <- vegnett_sampledata
+  res_min <- shortest_path_cppRouting(
+    from_node_ID = from_ids,
+    to_node_ID = to_ids,
+    unit = "minutes",
+    dist = "min",
+    graph_cppRouting_object = graph_cppRouting_minutes_sampledata
+  )
+  testthat::expect_equal(nrow(res_min), 2L)
+  testthat::expect_true(all(!is.na(res_min$minutes)))
 
-  vegnett_list <- vegnett_to_R(vegnett = vegnett_sampledata,
-                               year = 2021,
-                               fromnodeID = "FROMNODEID",
-                               tonodeID = "TONODEID",
-                               FT_minutes = "FT_MINUTES",
-                               TF_minutes = "TF_MINUTES",
-                               meters = "SHAPE_LENGTH")
-
-  graph_cppRouting_minutes <- vegnett_list[[4]]
-  graph_cppRouting_meters <- vegnett_list[[5]]
-
-  distance_cpp_min <- shortest_path_cppRouting(54,
-                                               61,
-                                               unit = "minutes",
-                                               graph_cppRouting_object = graph_cppRouting_minutes)
-
-  testthat::expect_type(distance_cpp_min, "list")
-
-  distance_cpp_meter <- shortest_path_cppRouting(54,
-                                                 61,
-                                                 unit = "meters",
-                                                 graph_cppRouting_object = graph_cppRouting_meters)
-
-  testthat::expect_type(distance_cpp_meter, "list")
-
-
+  res_max <- shortest_path_cppRouting(
+    from_node_ID = from_ids,
+    to_node_ID = to_ids,
+    unit = "meters",
+    dist = "max",
+    graph_cppRouting_object = graph_cppRouting_meters_sampledata
+  )
+  testthat::expect_equal(nrow(res_max), 2L)
+  testthat::expect_true(all(res_max$meters >= 0))
 })
-

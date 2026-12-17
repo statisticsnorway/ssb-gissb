@@ -5,27 +5,83 @@
 \alias{address_to_coords}
 \title{Convert addresses to coordinates}
 \usage{
-address_to_coords(zip_code, address, format = "sf", crs_out = 25833)
+address_to_coords(
+  zip_code,
+  address,
+  format = "sf",
+  crs_out = 25833,
+  treffkrav = c("eksakt", "nesten"),
+  flere_treff = c("NA", "forste", "bokstav_a"),
+  timeout = 20
+)
 }
 \arguments{
-\item{zip_code}{Character vector with zip codes.}
+\item{zip_code}{Character vector with zip codes. Zip codes with fewer than four digits are padded with leading zeros (e.g. \code{177} becomes "0177").}
 
-\item{address}{Character vector with addresses (street name and house number).}
+\item{address}{Character vector with addresses (street name and house number, optionally followed by a house letter). \code{zip_code} and \code{address} must have the same length, or one of them must have length 1.}
 
 \item{format}{Format of the returned object. Default value is set to “sf” (which returns an \code{sf} object). It is also possible set the format to “tibble” or “data.frame”.}
 
 \item{crs_out}{Numeric vector with the chosen coordinate reference system (CRS). Default value is set to \verb{CRS 25833}.}
+
+\item{treffkrav}{Character string with the required match type. “eksakt” (default) only returns coordinates for exact matches. “nesten” also returns coordinates for approximate matches where the house letter differs or the street name has a small spelling error (see Details).}
+
+\item{flere_treff}{Character string deciding what to do when \code{treffkrav = "nesten"} gives more than one approximate match for an address. “NA” (default) returns no coordinates, “forste” chooses the first match returned by the API, and “bokstav_a” chooses the match with house letter A if exactly one of the matches has house letter A (otherwise no coordinates are returned). Has no effect when \code{treffkrav = "eksakt"}.}
+
+\item{timeout}{Maximum number of seconds to wait for a response from the API for each request. Default value is set to 20.}
 }
 \value{
-Object with coordinates to the supplied addresses.
+An object of the class given by \code{format}, with one row per supplied address and the following columns:
+\describe{
+\item{address, zip_code}{The supplied address and zip code.}
+\item{kommunenummer, kommunenavn}{Municipality number and name of the matched address.}
+\item{ID}{Row number of the supplied address.}
+\item{adresse_kartverket}{The address as registered in Matrikkelen for the matched address.}
+\item{trefftype}{Match type: “eksakt” (exact match), “nesten” (one approximate match), “nesten_flere_treff” (several approximate matches, one chosen with \code{flere_treff}), “flere_treff” (several matches, no coordinates returned), “ingen_treff” (no match), “uten_koordinater” (matched address without coordinates), “ugyldig_inndata” (missing address or invalid zip code) or “api_feil” (the API could not be reached).}
+\item{antall_treff}{Number of exact matches, or number of approximate matches if no exact match was found and \code{treffkrav = "nesten"}.}
+\item{mulige_adresser}{Up to five possible addresses from the API (separated by “; ”) when there is no single match.}
+\item{feilmelding}{Error message from the API request when \code{trefftype = "api_feil"}.}
+\item{lon, lat}{Coordinates (CRS 4258) when \code{format} is “tibble” or “data.frame”. When \code{format = "sf"}, the coordinates are instead stored in the column \code{geometry} (with CRS \code{crs_out}), and addresses without coordinates get an empty point.}
+}
+If the API cannot be reached for any of the addresses, an informative message is given and \code{NULL} is returned (invisibly).
 }
 \description{
 The function \code{address_to_coords} can be used to find coordinates to supplied Norwegian addresses. Internet access is required as the function utilizes \href{https://ws.geonorge.no/adresser/v1/}{the Norwegian Mapping Authority’s address API}.
 }
 \details{
 If no coordinates are found for the supplied address, the address could not be matched to an address registered in \href{https://www.kartverket.no/eiendom/mine-eiendommer/om-matrikkelen}{Matrikkelen} -- Norway's official register of real property, buildings and addresses. You can search for registered addresses and properties in Kartverket's \href{https://eiendomsregisteret.kartverket.no/}{Eiendomsregisteret}.
+
+Each address is first looked up in the API with the supplied zip code. An address is an exact match (\code{trefftype = "eksakt"}) when the zip code is identical and the address text is identical to the address registered in Matrikkelen, ignoring case, repeated spaces and spaces between the house number and the house letter (e.g. "Akersveien 26 A" and "akersveien 26A" are treated as identical).
+
+With \code{treffkrav = "nesten"}, addresses without an exact match are searched for again, first by street name and house number, then with the API's fuzzy search. A candidate is accepted as an approximate match (\code{trefftype = "nesten"}) when it has the same zip code and the same house number, and either
+\itemize{
+\item the street name is identical, but the house letter differs (e.g. "Storgata 5" matched to "Storgata 5B"), or
+\item the house letter is identical, but the street name has a small spelling error (at most one edited character, or two for street names with eight or more characters).
+}
+A different house number is never accepted. If more than one candidate is accepted, \code{flere_treff} decides whether one of them is chosen (\code{trefftype = "nesten_flere_treff"}) or whether no coordinates are returned (\code{trefftype = "flere_treff"}).
+
+A warning listing the affected addresses is given whenever approximate matches are returned, so that they can be checked manually. Compare the columns \code{address} and \code{adresse_kartverket} to see which address each supplied address was matched to.
+
+The function does not stop if the API cannot be reached for some of the addresses: these get \code{trefftype = "api_feil"} and the error message in the column \code{feilmelding}. If the API cannot be reached for any of the addresses, an informative message is given and \code{NULL} is returned (invisibly).
 }
 \examples{
+# Invalid input is flagged without contacting the API
+address_to_coords(zip_code = "abc", address = "Schweigaards gate 10",
+                  format = "data.frame")
+
+\donttest{
+# Requires internet access. Returns NULL with a message if the API is unavailable.
 address_to_coords(zip_code = "0185", address = "Schweigaards gate 10")
+
+# Several addresses, returned as a tibble
+address_to_coords(zip_code = c("0177", "2211"),
+                  address = c("Akersveien 26", "Otervegen 23"),
+                  format = "tibble")
+
+# Allow approximate matches (here a misspelled street name).
+# A warning lists the addresses that were not matched exactly.
+address_to_coords(zip_code = "0177", address = "Akersvein 26",
+                  treffkrav = "nesten", format = "tibble")
+}
 
 }

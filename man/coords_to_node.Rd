@@ -3,7 +3,7 @@
 \encoding{UTF-8}
 \name{coords_to_node}
 \alias{coords_to_node}
-\title{Connect coordinates to the nearest nodes in the road network}
+\title{Find the nearest nodes in the road network for given coordinates}
 \usage{
 coords_to_node(
   coords,
@@ -17,36 +17,69 @@ coords_to_node(
 )
 }
 \arguments{
-\item{coords}{An \code{sf} object with the coordinates that should be connected to the road network.}
+\item{coords}{An \code{sf} object with the coordinates that should be connected
+to the road network.}
 
-\item{nodes_object}{An \code{sf} object with the nodes of the road network. This can be created with the function \code{\link[=vegnett_to_R]{vegnett_to_R()}}.}
+\item{nodes_object}{An \code{sf} object with the nodes of the road network. This
+can be created with the function \code{\link[=vegnett_to_R]{vegnett_to_R()}}.}
 
-\item{edges_object}{A data frame with the edges of the road network. This can be created with the function \code{\link[=vegnett_to_R]{vegnett_to_R()}}.}
+\item{edges_object}{A \code{data.frame} with the edges of the road network. This
+can be created with the function \code{\link[=vegnett_to_R]{vegnett_to_R()}}.}
 
-\item{direction}{Character vector with \code{from} if the points should be from nodes or \code{to} if the points should be to nodes.}
+\item{direction}{Character string with \code{"from"} if the points should be from
+nodes or \code{"to"} if the points should be to nodes. Default is \code{"from"}.}
 
-\item{ID_col}{Character vector with the name of the ID column. Default value is set to “ID”.}
+\item{ID_col}{Character string with the name of the ID column in \code{coords}.
+Default is \code{"ID"}.}
 
-\item{crs_out}{Numeric vector for the chosen coordinate reference system (CRS).}
+\item{crs_out}{Numeric EPSG code for the coordinate reference system (CRS).
+Default is \code{25833}.}
 
-\item{knn}{Numeric vector with the chosen number of nodes that should be returned for each of the coordinates. If \code{knn = 1} only the nearest nodes to the chosen coordinates will be returned. If \code{knn = 2} the two nearest nodes will be returned etc.}
+\item{knn}{Integer specifying the number of nearest nodes to return for each
+coordinate. Default is \code{1}.}
 
-\item{membership}{Logical. If \code{TRUE} the search for nodes is limited to nodes that belong to a road network that is connected either to the from or to nodes (only possible for either from or to). E.g. if you only want to search for from nodes that belong to the same road network as the to nodes, membership is set to \code{FALSE} in the search for to nodes and \code{membership = TRUE} for the from nodes (in that order).}
+\item{membership}{Logical. If \code{TRUE}, the search for nodes is limited to
+nodes that belong to a road network component connected to the \code{to_node} or
+\code{from_node} object in the calling environment. Default is \code{FALSE}.}
 }
 \value{
-An object (\code{data.frame}) with the following columns; \code{from_nodeID}/\code{to_nodeID}, \code{membership_from_node}/\code{membership_to_node}, \code{coords_google_from_node}/\code{coords_google_to_node}, \code{knn_from_node}/\code{knn_to_node}, and \code{ID}.
+A \code{data.frame} with the columns \code{from_nodeID}/\code{to_nodeID},
+\code{membership_from_node}/\code{membership_to_node},
+\code{coords_google_from_node}/\code{coords_google_to_node},
+\code{knn_from_node}/\code{knn_to_node}, the column specified in \code{ID_col}, and
+\code{dist_coord_node_from}/\code{dist_coord_node_to}.
 }
 \description{
-The function \code{coords_to_node} can be used to find the nearest nodes in the Norwegian road network (in meters) for chosen coordinates.
+The function \code{coords_to_node} finds the \code{knn} nearest nodes
+in the Norwegian road network (in meters) for supplied coordinates.
 }
 \details{
-Before the function can be used, the nodes of the road network must be converted to an \code{sf} object that is called \code{nodes} (or another name supplied to the \code{nodes_object} argument). This can be done with the function \code{\link[=vegnett_to_R]{vegnett_to_R()}}.
+Connect coordinates to the nearest nodes in the road network
+
+Before the function can be used, the nodes of the road network must
+be converted to an \code{sf} object called \code{nodes} (or supplied via
+\code{nodes_object}). This can be done with the function \code{\link[=vegnett_to_R]{vegnett_to_R()}}.
 }
 \examples{
+sample_coords <- nodes_sampledata[1:3, ]
+sample_coords$ID <- 1:3
+coords_to_node(
+  coords = sample_coords,
+  direction = "from",
+  nodes_object = nodes_sampledata,
+  edges_object = edges_sampledata
+)
+
+\donttest{
 coords <- address_to_coords(zip_code = "0185", address = "Schweigaards gate 10")
-coords_to_node(coords = coords,
-               direction = "from",
-               nodes_object = nodes_sampledata,
-               edges_object = edges_sampledata)
+if (!is.null(coords)) {
+  coords_to_node(
+    coords = coords,
+    direction = "from",
+    nodes_object = nodes_sampledata,
+    edges_object = edges_sampledata
+  )
+}
+}
 
 }

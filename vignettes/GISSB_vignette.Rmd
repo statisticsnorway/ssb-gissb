@@ -1,5 +1,5 @@
 ---
-title: "GISSB - Netverksanalyse i R"
+title: "GISSB - Nettverksanalyse i R"
 author: "Sindre Mikael Haugen"
 date: "`r Sys.Date()`"
 output: 
@@ -8,7 +8,7 @@ output:
 resource_files:
   - vignettes/vegnett_2021.png
 vignette: >
-  %\VignetteIndexEntry{GISSB - Netverksanalyse i R}
+  %\VignetteIndexEntry{GISSB - Nettverksanalyse i R}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -36,11 +36,11 @@ Pakken inneholder følgende funksjoner:
 Ved å bruke disse funksjonene kan man bl.a. finne koordinater til adresser og beregne kjøretid og -avstand mellom disse ved å bruke vegnettet ([NVDB Ruteplan nettverksdatasett](https://kartkatalog.geonorge.no/metadata/nvdb-ruteplan-nettverksdatasett/8d0f9066-34f9-4423-be12-8e8523089313)). Dette kan være nyttig dersom man f.eks. ønsker å analysere regionale forskjeller i befolkningens tilgang til offentlige tjenester.
 
 
-Se [Hvor lang tid tar det å kjøre til nærmeste fødested?](https://www.ssb.no/helse/helsetjenester/statistikk/spesialisthelsetjenesten/artikler/hvor-lang-tid-tar-det-a-kjore-til-naermeste-fodested) for et eksempel der denne pakken har blitt brukt til å lage offisiell statiatikk. 
+Se [Hvor lang tid tar det å kjøre til nærmeste fødested?](https://www.ssb.no/helse/helsetjenester/statistikk/spesialisthelsetjenesten/artikler/hvor-lang-tid-tar-det-a-kjore-til-naermeste-fodested) for et eksempel der denne pakken har blitt brukt til å lage offisiell statistikk. 
 
 ## Finne koordinater til adresser (`address_to_coords`)
 
-Funksjonen `address_to_coords` bruker [Kartverkets adresse-API](https://ws.geonorge.no/adresser/v1/#/) for å finne koordinater til adresser. Denne API-en krever nettilgang og baserer seg på matrikkelen, som er Norges offisielle eiendomsregister og inneholder alle offisielle adresser med tilhørende koordinater. Ved å skrive inn postnummer og adresse returneres et [sf-objekt](https://r-spatial.github.io/sf/articles/sf1.html) med koordinatene til denne adressen. Dersom det er én eller flere adresser som ikke finnes i matrikkelen returneres det et datasett med manglenede verdier for lon/lat for adressene som mangler.
+Funksjonen `address_to_coords` bruker [Kartverkets adresse-API](https://ws.geonorge.no/adresser/v1/#/) for å finne koordinater til adresser. Denne API-en krever nettilgang og baserer seg på matrikkelen, som er Norges offisielle eiendomsregister og inneholder alle offisielle adresser med tilhørende koordinater. Ved å skrive inn postnummer og adresse returneres et [sf-objekt](https://r-spatial.github.io/sf/articles/sf1.html) med koordinatene til denne adressen. Dersom det er én eller flere adresser som ikke finnes i matrikkelen returneres det et datasett med manglende verdier for lon/lat for adressene som mangler.
 
 Standardverdi for projeksjonen av koordinatene er satt til [CRS 25833](https://epsg.io/25833). Dette er det offisielle koordinatsystemet i Norge og brukes i de fleste norske kartfiler. 
 
@@ -90,9 +90,11 @@ fra_4326
 Etter å ha omgjort koordinatene til CRS 4326 kan de plasseres på internasjonale kart, her med pakken Leaflet:
 
 ```{r, eval=TRUE}
-leaflet::leaflet(width = "100%") %>%
-  leaflet::addTiles() %>%
-  leaflet::addMarkers(data = fra_4326$geometry)
+if (!is.null(fra_4326)) {
+  leaflet::leaflet(width = "100%") %>%
+    leaflet::addTiles() %>%
+    leaflet::addMarkers(data = fra_4326$geometry)
+}
 ```
 
 ## Søke opp koordinater i Google Maps (`coords_to_google`)
@@ -100,11 +102,15 @@ leaflet::leaflet(width = "100%") %>%
 Når man skal kombinere flere kartfiler er det viktig at alle filene er angitt med samme koordinatsystem. Om man derfor ønsker å beholde sf-objektet med CRS 25833, men ønsker å legge til en kolonne med koordinatene i CRS 4326 (som er enklere å klippe og lime inn i Google Maps) kan man bruke funksjonen `coords_to_google`. Da legges det til en kolonne som heter `coords_google`.
 
 ```{r, eval=TRUE}
-fra <- GISSB::coords_to_google(fra)
-fra$coords_google
+if (!is.null(fra)) {
+  fra <- GISSB::coords_to_google(fra)
+  fra$coords_google
+}
 
-til <- GISSB::coords_to_google(til)
-til$coords_google
+if (!is.null(til)) {
+  til <- GISSB::coords_to_google(til)
+  til$coords_google
+}
 ```
 
 ## Databehandling av vegnettet (`vegnett_to_R`)
@@ -162,7 +168,7 @@ Det er også mulig å legge til svingrestriksjoner ("turn restrictions") i vegne
 
 For å kunne beregne kjøretid/-vei fra et valgt start- og stoppunkt (uten å vite hvilken node-ID disse har) må man knytte adressene man ønsker å analysere til deres nærmeste punkt i vegnettet. Dette gjøres ved å finne hvilken node som er den nærmeste et gitt koordinatpunkt (X og Y) i vegnettet. Ved å bruke funksjonen `knn` fra pakken [nabor](https://rdrr.io/cran/nabor/man/knn.html) finner man det nærmeste punktet i meter (målt i luftlinje) fra et gitt koordinatpunkt. `knn = 1` betyr at man kun er interessert i å lokalisere det nærmeste punktet til koordinatene og dette er satt som standardverdi i funksjonen `coords_to_node`. Dersom denne settes til et annet tall (gjøres ved å endre argumentet `knn = X` i funksjonen) finner man det nærmeste punktet (`knn = 1`), to nærmeste punktene (`knn = 2`), tre nærmeste punktene (`knn = 3`) osv. Dette kan være nyttig dersom det nærmeste punktet i vegnettet ikke finner en gyldig rute pga. enveiskjørte veier eller andre brudd i vegnettet.
 
-I funksjonen `coords_to_node` legger man inn et sf-objekt (med CRS 25833) som inneholder koordinatene til ett eller flere punkter. Resultatet er et objekt der node-ID-en til den nærmeste noden til koordinatene målt i luftlinje har blitt lagt til (`from_node`/`to_node`). I tillegg viser kolonnen `dist_coord_node_from`/`dist_coord_node_to` hvor mange meter det er i luftlinje mellom koordinatene og det nærmeste punktet i vegnettet til hvert koordinatpunkt. Dette kan være nyttig for å avgjøre om det er enkelte koordinater som har blitt tildelt noder som er for langt unna den opprinnelige plasseringen (og som man dermed kan vurdere å utelate fra den videre analysen). Det kan også være lurt å legge til en ekstra kostnad for avstanden mellom koordinatene til en adresse og den nærmeste noden i vegnettet. F.eks. kan man regne ut hvor lang tid det tar å kjøre avstanden i 30 km/t i minutter ved å gange avstanden i `dist_coord_node_from`/`dist_coord_node_to` med 0,002. Man bør også gange selve avstanden først med et tall høyere enn 1 (f.eks. 1,5) for å kompensere for svinger i veien ettersom det sjelden er mulig å reise i luftlinje.
+I funksjonen `coords_to_node` legger man inn et sf-objekt (med CRS 25833) som inneholder koordinatene til ett eller flere punkter. Resultatet er et objekt der node-ID-en til den nærmeste noden til koordinatene målt i luftlinje har blitt lagt til (`from_nodeID`/`to_nodeID`). I tillegg viser kolonnen `dist_coord_node_from`/`dist_coord_node_to` hvor mange meter det er i luftlinje mellom koordinatene og det nærmeste punktet i vegnettet til hvert koordinatpunkt. Dette kan være nyttig for å avgjøre om det er enkelte koordinater som har blitt tildelt noder som er for langt unna den opprinnelige plasseringen (og som man dermed kan vurdere å utelate fra den videre analysen). Det kan også være lurt å legge til en ekstra kostnad for avstanden mellom koordinatene til en adresse og den nærmeste noden i vegnettet. F.eks. kan man regne ut hvor lang tid det tar å kjøre avstanden i 30 km/t i minutter ved å gange avstanden i `dist_coord_node_from`/`dist_coord_node_to` med 0,002. Man bør også gange selve avstanden først med et tall høyere enn 1 (f.eks. 1,5) for å kompensere for svinger i veien ettersom det sjelden er mulig å reise i luftlinje.
 
 For å benytte funksjonen `coords_to_node` må objektene `nodes` og `edges` (som lages med funksjonen `vegnett_to_R`) være lastet inn.
 
@@ -191,8 +197,8 @@ For å kjøre koden må objektet `graph` (som lages med funksjonen `vegnett_to_R
 OBS: `shortest_path_igraph` fungerer ikke med vektorer, dvs. en liste over flere fra- eller til-noder. Med `shortest_path_igraph` er det altså kun mulig å beregne avstander én til én. For å beregne avstand med flere fra- og/eller til-noder brukes funksjonen `shortest_path_cppRouting` (se nedenfor).
 
 ```{r, eval=FALSE}
-avstand_min <- GISSB::shortest_path_igraph(from_node_ID = from_node$from_node,
-                           to_node_ID = to_node$to_node,
+avstand_min <- GISSB::shortest_path_igraph(from_node_ID = from_node$from_nodeID,
+                           to_node_ID = to_node$to_nodeID,
                            unit = "minutes",
                            path = F)
 
@@ -201,8 +207,8 @@ paste0(round(avstand_min$length, digits = 1), " minutter / ",
        " timer og ",
        round(avstand_min$length, digits = 0)-as.numeric(substr(avstand_min$length/60, 1, 1))*60, " minutter")
 
-avstand_meter <- GISSB::shortest_path_igraph(from_node_ID = from_node$from_node,
-                                 to_node_ID = to_node$to_node,
+avstand_meter <- GISSB::shortest_path_igraph(from_node_ID = from_node$from_nodeID,
+                                 to_node_ID = to_node$to_nodeID,
                                  unit = "meters",
                                  path = F)
 
@@ -215,8 +221,8 @@ paste0(round(avstand_meter$length, digits = 1), " meter / ",
 For å få oppgitt hvilke noder i hvilken rekkefølge som utgjør den korteste ruten mellom start- og stoppunktet legges argumentet `path = TRUE` til:
 
 ```{r, eval=FALSE}
-path <- GISSB::shortest_path_igraph(from_node_ID = from_node$from_node,
-                           to_node_ID = to_node$to_node,
+path <- GISSB::shortest_path_igraph(from_node_ID = from_node$from_nodeID,
+                           to_node_ID = to_node$to_nodeID,
                            unit = "minutes",
                            path = TRUE)
 
@@ -233,20 +239,20 @@ GISSB::path_leaflet(path)
 
 Det er mulig å bruke funksjonen `shortest_path_igraph` til å beregne kjøretid/-vei, men dette kan ta veldig lang tid dersom man skal beregne kjøreruter mellom mange koordinater. Derfor er det best å heller bruke funksjonen `shortest_path_cppRouting`. Denne funksjonen bruker pakken [cppRouting](https://github.com/vlarmet/cppRouting/blob/master/README.md) som benytter et annet format på dataene som krever mindre minne og benytter parallellprosessering, noe som gjør at kjøringene går mye raskere. I tillegg lagres ikke informasjonen om selve ruten, kun avstanden mellom start- og stoppunktene i minutter eller meter. Dette er en fordel mtp. på tiden det tar å kjøre koden, men ulempen er at man ikke får sjekket hvilke veglenker hver rute består av. Dette kan derfor funksjonen `shortest_path_igraph` (med `path = TRUE`) brukes til dersom man ønsker å kontrollere eller visualisere kjøreruter mellom ett start- og stoppunkt.
 
-I funksjonen `shortest_path_cppRouting` kan man legge inn vektorer med flere noder i både argumentene `from_node` og `to_node`. Det betyr at dersom man legger inn to noder i `from_node` og fire noder i `to_node` beregnes den korteste kjøreruten fra begge startnodene til alle de fire stoppnodene. Resultatet blir et objekt med åtte rader. Om man kun er interessert i den korteste kjøreavstanden fra hver av startnodene til én av stoppnodene legger man inn argumentet `dist = "min"` i funksjonen. Om man derimot vil ha hvilken av stoppnodene som har lengst kjøreavstand per startnode settes `dist = "max"`.
+I funksjonen `shortest_path_cppRouting` kan man legge inn vektorer med flere noder i både argumentene `from_node_ID` og `to_node_ID`. Det betyr at dersom man legger inn to noder i `from_node_ID` og fire noder i `to_node_ID` beregnes den korteste kjøreruten fra begge startnodene til alle de fire stoppnodene. Resultatet blir et objekt med åtte rader. Om man kun er interessert i den korteste kjøreavstanden fra hver av startnodene til én av stoppnodene legger man inn argumentet `dist = "min"` i funksjonen. Om man derimot vil ha hvilken av stoppnodene som har lengst kjøreavstand per startnode settes `dist = "max"`.
 
-For å beregne korteste kjøretid i minutter med `shortest_path_cppRouting` settes `graph_cppRouting = graph_cppRouting_minutes`, mens `graph_cppRouting = graph_cppRouting_meters` beregner korteste kjøreavstand i meter. Objektet/objektene `graph_cppRouting_minutes`/`graph_cppRouting_meters` må være lastet inn (gjøres med funksjonen `vegnett_to_R`) før funksjonen `shortest_path_cppRouting` kan brukes.
+For å beregne korteste kjøretid i minutter med `shortest_path_cppRouting` settes `graph_cppRouting_object = graph_cppRouting_minutes`, mens `graph_cppRouting_object = graph_cppRouting_meters` beregner korteste kjøreavstand i meter. Objektet/objektene `graph_cppRouting_minutes`/`graph_cppRouting_meters` må være lastet inn (gjøres med funksjonen `vegnett_to_R`) før funksjonen `shortest_path_cppRouting` kan brukes.
 
 ```{r, eval=FALSE}
-avstand_cpp_min <- GISSB::shortest_path_cppRouting(from_node$from_node,
-                                       to_node$to_node,
+avstand_cpp_min <- GISSB::shortest_path_cppRouting(from_node$from_nodeID,
+                                       to_node$to_nodeID,
                                        unit = "minutes", 
                                        graph_cppRouting_object = graph_cppRouting_minutes)
 
 avstand_cpp_min
 
-avstand_cpp_meter <- GISSB::shortest_path_cppRouting(from_node$from_node,
-                                       to_node$to_node,
+avstand_cpp_meter <- GISSB::shortest_path_cppRouting(from_node$from_nodeID,
+                                       to_node$to_nodeID,
                                        unit = "meters", 
                                        graph_cppRouting_object = graph_cppRouting_meters)
 
@@ -291,19 +297,19 @@ from_node <- GISSB::coords_to_node(coords = fra, direction = "from", membership 
 
 from_node
 
-avstand_cpp <- GISSB::shortest_path_cppRouting(unique(from_node$from_node),
-                                       unique(to_node$to_node),
+avstand_cpp <- GISSB::shortest_path_cppRouting(unique(from_node$from_nodeID),
+                                       unique(to_node$to_nodeID),
                                        unit = "minutes")
 avstand_cpp
 
-avstand_cpp_min <- GISSB::shortest_path_cppRouting(unique(from_node$from_node),
-                                       unique(to_node$to_node),
+avstand_cpp_min <- GISSB::shortest_path_cppRouting(unique(from_node$from_nodeID),
+                                       unique(to_node$to_nodeID),
                                        unit = "minutes",
                                        dist = "min")
 avstand_cpp_min
 
-avstand_cpp_max <- GISSB::shortest_path_cppRouting(unique(from_node$from_node),
-                                       unique(to_node$to_node),
+avstand_cpp_max <- GISSB::shortest_path_cppRouting(unique(from_node$from_nodeID),
+                                       unique(to_node$to_nodeID),
                                        unit = "minutes",
                                        dist = "max")
 avstand_cpp_max
