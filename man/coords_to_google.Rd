@@ -3,23 +3,35 @@
 \encoding{UTF-8}
 \name{coords_to_google}
 \alias{coords_to_google}
-\title{Convert coordinates to Google Maps}
+\title{Convert coordinates to Google Maps format}
 \usage{
 coords_to_google(coords, crs_out = 25833)
 }
 \arguments{
-\item{coords}{An \code{sf} object with a geometry column that will be converted to \verb{CRS 4326}.}
+\item{coords}{An \code{sf} object with a point geometry column that will be
+converted to CRS 4326.}
 
-\item{crs_out}{Chosen coordinate reference system (CRS) for the geometry column of the returned \code{sf} object.}
+\item{crs_out}{Numeric EPSG code for the coordinate reference system (CRS) of
+the geometry column in the returned \code{sf} object. Default is \code{25833}.}
 }
 \value{
-An \code{sf} object with a new column added (\code{coords_google}), and an addtional \code{sf} geometry column with the chosen CRS.
+An \code{sf} object with a new column added (\code{coords_google}), and a
+geometry column in the chosen \code{crs_out}.
 }
 \description{
-The function \code{coords_to_google} can be used to convert coordinates of an \code{sf} object to a format that is easy to copy and paste into Google Maps.
+The function \code{coords_to_google} converts the coordinates of
+an \code{sf} point object to a \code{"lat, lon"} character column (\code{coords_google} in
+WGS84 / EPSG:4326) that can be copied directly into Google Maps.
+}
+\details{
+Convert coordinates to Google Maps
 }
 \examples{
+coords_to_google(nodes_sampledata[1:5, ])
+
+\donttest{
 address_to_coords(zip_code = "0185", address = "Schweigaards gate 10") \%>\%
   coords_to_google()
+}
 
 }

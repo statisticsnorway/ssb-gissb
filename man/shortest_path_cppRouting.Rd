@@ -3,7 +3,7 @@
 \encoding{UTF-8}
 \name{shortest_path_cppRouting}
 \alias{shortest_path_cppRouting}
-\title{Shortest path (cppRouting)}
+\title{Calculate shortest path in minutes or meters using cppRouting}
 \usage{
 shortest_path_cppRouting(
   from_node_ID,
@@ -14,38 +14,60 @@ shortest_path_cppRouting(
 )
 }
 \arguments{
-\item{from_node_ID}{Numeric vector with one or more from node ID’s.}
+\item{from_node_ID}{Numeric or integer vector with one or more from node IDs.}
 
-\item{to_node_ID}{Numeric vector with one or more to node ID’s.}
+\item{to_node_ID}{Numeric or integer vector with one or more to node IDs.}
 
-\item{unit}{Character vector with \code{minutes} to calculate the shortest path in minutes or \code{meters} for the shortest path in meters.}
+\item{unit}{Character string with \code{"minutes"} to calculate the shortest path
+in minutes or \code{"meters"} for the shortest path in meters. Default is
+\code{"minutes"}.}
 
-\item{dist}{Character vector that specifies if all the shortest paths between all the supplied from and to nodes are returned (\code{all}), or if only the minimum (\code{min}) or maximum (\code{max}) value for each from node ID is returned.}
+\item{dist}{Character string that specifies if all shortest paths between all
+supplied from and to nodes are returned (\code{"all"}), or if only the minimum
+(\code{"min"}) or maximum (\code{"max"}) value for each from node ID is returned.
+Default is \code{"all"}.}
 
-\item{graph_cppRouting_object}{The road network structured as a \code{cppRouting} graph object. This can be created with the function \code{\link[=vegnett_to_R]{vegnett_to_R()}}.}
+\item{graph_cppRouting_object}{The road network structured as a \code{cppRouting}
+graph object. This can be created with the function \code{\link[=vegnett_to_R]{vegnett_to_R()}}.}
 }
 \value{
-Object (\code{data.frame}) with how many minutes or meters the shortest path is between the supplied from and to node ID’s.
+A \code{data.frame} (or \code{tibble}) with \code{from_nodeID}, \code{to_nodeID}, and the
+distance in \code{minutes} or \code{meters}.
 }
 \description{
-The function \code{shortest_path_cppRouting} can be used to calculate the shortest path (either in minutes or meters) between two or more nodes in the Norwegian road network. The function also works with vectors with multiple from and to node ID’s.
-Before the function can be used, the road network must be converted to a \code{cppRouting} object that is called \code{graph_cppRouting_minutes} or \code{graph_cppRouting_meters} (or other with other names supplied to the \code{graph_cppRouting_object} argument). This can be done with the function \code{\link[=vegnett_to_R]{vegnett_to_R()}}.
+The function \code{shortest_path_cppRouting} calculates the
+shortest path (either in minutes or meters) between one or more \code{from} and
+\code{to} nodes in the Norwegian road network using
+\code{cppRouting::get_distance_matrix(..., algorithm = "phast")}.
+Before the function can be used, the road network must be converted to a
+\code{cppRouting} object called \code{graph_cppRouting_minutes} or
+\code{graph_cppRouting_meters} (or supplied via \code{graph_cppRouting_object}).
+This can be done with the function \code{\link[=vegnett_to_R]{vegnett_to_R()}}.
+}
+\details{
+Shortest path (cppRouting)
 }
 \examples{
-shortest_path_cppRouting(from = 25,
-                         to = 33,
-                         unit = "minutes",
-                         graph_cppRouting_object = graph_cppRouting_minutes_sampledata)
+shortest_path_cppRouting(
+  from_node_ID = 25,
+  to_node_ID = 33,
+  unit = "minutes",
+  graph_cppRouting_object = graph_cppRouting_minutes_sampledata
+)
 
-shortest_path_cppRouting(from = 25,
-                         to = 33,
-                         unit = "meters",
-                         graph_cppRouting_object = graph_cppRouting_meters_sampledata)
+shortest_path_cppRouting(
+  from_node_ID = 25,
+  to_node_ID = 33,
+  unit = "meters",
+  graph_cppRouting_object = graph_cppRouting_meters_sampledata
+)
 
-shortest_path_cppRouting(from = 25,
-                         to = c(32, 33),
-                         unit = "minutes",
-                         dist = "min",
-                         graph_cppRouting_object = graph_cppRouting_minutes_sampledata)
+shortest_path_cppRouting(
+  from_node_ID = 25,
+  to_node_ID = c(32, 33),
+  unit = "minutes",
+  dist = "min",
+  graph_cppRouting_object = graph_cppRouting_minutes_sampledata
+)
 
 }

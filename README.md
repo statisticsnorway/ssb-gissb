@@ -11,7 +11,7 @@ Statistics Norway.
 
 See the vignette for an introduction of how the functions can be used
 for network analysis in R:
-<https://statisticsnorway.github.io/GISSB/articles/GISSB_vignette.html>
+<https://statisticsnorway.github.io/ssb-gissb/articles/GISSB_vignette.html>
 
 ## Installation
 
@@ -25,7 +25,7 @@ If you want to install the development version of `GISSB` from Github,
 use this code:
 
 ``` r
-devtools::install_github("statisticsnorway/GISSB")
+devtools::install_github("statisticsnorway/ssb-gissb")
 ```
 
 ## Requirements

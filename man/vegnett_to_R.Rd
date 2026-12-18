@@ -3,7 +3,7 @@
 \encoding{UTF-8}
 \name{vegnett_to_R}
 \alias{vegnett_to_R}
-\title{Convert the Norwegian road network (NVDB Ruteplan nettverksdatasett) into network graphs in R}
+\title{Convert road network (\code{sf}) to igraph, sf/data.frame and cppRouting objects}
 \usage{
 vegnett_to_R(
   vegnett,
@@ -15,73 +15,90 @@ vegnett_to_R(
   TF_minutes = "DRIVETIME_BW",
   meters = "SHAPE_LENGTH",
   turn_restrictions = FALSE,
-  ferry = TRUE
+  ferry = TRUE,
+  keep_all_attributes = TRUE
 )
 }
 \arguments{
-\item{vegnett}{The Norwegian road network as an \code{sf} object, downloaded from \href{https://kartkatalog.geonorge.no/metadata/nvdb-ruteplan-nettverksdatasett/8d0f9066-34f9-4423-be12-8e8523089313}{Geonorge}.}
+\item{vegnett}{The Norwegian road network as an \code{sf} object, downloaded from
+\href{https://kartkatalog.geonorge.no/metadata/nvdb-ruteplan-nettverksdatasett/8d0f9066-34f9-4423-be12-8e8523089313}{Geonorge}.}
 
-\item{crs_out}{Numeric vector with the chosen coordinate reference system (CRS). The default value is set to \verb{CRS 25833}.}
+\item{crs_out}{Numeric EPSG code for the coordinate reference system (CRS) of
+the returned \code{nodes} object. Default is \code{25833}.}
 
-\item{year}{Numeric vector with the year the road network is from. Due to changes in the format of the files between 2021 and 2022, the most important thing is to choose between the "old" format (-2021) or the new format (2022-). The default value is set to 2022. Please see the example for the column names for 2021 and earlier.}
+\item{year}{Numeric four-digit year of the road network. Due to changes in the
+format of the files between 2021 and 2022, the most important thing is to
+choose between the "old" format (-2021) or the new format (2022-). Default
+is \code{2022}.}
 
-\item{fromnodeID}{Character vector with the name of the column indicating the from node ID. Default value is set to \code{FROMNODE} (column name in 2022).}
+\item{fromnodeID}{Character string with the column name for the origin node ID
+in \code{vegnett}. Default is \code{"FROMNODE"}.}
 
-\item{tonodeID}{Character vector with the name of the column indicating the to node ID. Default value is set to \code{TONODE} (column name in 2022).}
+\item{tonodeID}{Character string with the column name for the destination node
+ID in \code{vegnett}. Default is \code{"TONODE"}.}
 
-\item{FT_minutes}{Character vector with the name of the column that contains the cost in minutes from \code{fromnodeID} to \code{tonodeID} (FT). Default value is set to \code{DRIVETIME_FW} (column name in 2022).}
+\item{FT_minutes}{Character string with the column name for forward drive time
+in minutes. Default is \code{"DRIVETIME_FW"}.}
 
-\item{TF_minutes}{Character vector with the name of the column that contains the cost in minutes from \code{tonodeID} to \code{fromnodeID} (TF). Default value is set to \code{DRIVETIME_BW} (column name in 2022).}
+\item{TF_minutes}{Character string with the column name for backward drive
+time in minutes. Default is \code{"DRIVETIME_BW"}.}
 
-\item{meters}{Character vector with the name of the column that contains the cost in meters (equal for FT and TF). Default value is set to \code{SHAPE_LENGTH} (column name in 2022).}
+\item{meters}{Character string with the column name for road segment length in
+meters. Default is \code{"SHAPE_LENGTH"}.}
 
-\item{turn_restrictions}{Logical. Default value is \code{FALSE}. If \code{TRUE} turn restrictions will be added to the road network. The turn restrictions layer from the road network file has to be loaded before this can be used (and the object has to be called \code{turnrestrictions_geom}). Due to errors in the turn restrictions file for 2022 it is not recommended to use this feature for now.}
+\item{turn_restrictions}{Logical. If \code{TRUE}, turn restrictions from
+\code{turnrestrictions_geom} in the calling environment are applied. Default is
+\code{FALSE}.}
 
-\item{ferry}{Logical/numeric vector. Default value is \code{TRUE} which means that all edges that involve ferries are given their original drive time (somewhere between 10 and 13 km/h). If a numeric value is supplied, the cost for all edges involving ferries will be converted to the supplied value in km/h.}
+\item{ferry}{Logical or numeric. If \code{TRUE} (default), all edges involving
+ferries retain their original drive time. If numeric, specifies the ferry
+speed in km/h used to recalculate drive times for ferry links (\code{ISFERRY == 1}
+in 2022+ road networks, or \code{ROADCLASS == 4} in older networks).}
+
+\item{keep_all_attributes}{Logical. If \code{TRUE} (default), retains all original
+road network columns in \code{edges} and \code{graph} for backward compatibility.
+If \code{FALSE}, keeps only routing-relevant columns (\code{from}, \code{to}, \code{minutes},
+\code{meters}, \code{direction}, \code{edgeID}, \code{FROMNODEID_new}, \code{TONODEID_new},
+\code{geometry}) in \code{edges} and \code{graph}, substantially reducing memory usage.}
 }
 \value{
-List containing the following elements:
-
-\verb{[1] graph}: the road network structured as a tidy graph (\code{tbl_graph} object).
-
-\verb{[2] nodes}: the road network's nodes (\code{sf} object).
-
-\verb{[3] edges}: road network's edges/node links (\code{data.frame}).
-
-\verb{[4] graph_cppRouting_minutes}: the road network structured as a \code{cppRouting} graph with the cost of travel in minutes (\code{cppRouting} object).
-
-\verb{[5] graph_cppRouting_meters}: the road network structured as a \code{cppRouting} graph with the cost of travel in meters (\code{cppRouting} object).
+A list of five elements:
+\enumerate{
+\item \code{graph}: A \code{tbl_graph} / \code{igraph} object of the road network.
+\item \code{nodes}: An \code{sf} point object with \code{nodeID}, \code{geometry}, and
+\code{membership}.
+\item \code{edges}: A \code{data.frame} with directed road network edges.
+\item \code{graph_cppRouting_minutes}: A \code{cppRouting} graph with drive time
+(\code{minutes}) as edge weights.
+\item \code{graph_cppRouting_meters}: A \code{cppRouting} graph with road length
+(\code{meters}) as edge weights.
+}
 }
 \description{
-The function \code{vegnett_to_R} can be used to convert the Norwegian road network, downloaded from \href{https://kartkatalog.geonorge.no/metadata/nvdb-ruteplan-nettverksdatasett/8d0f9066-34f9-4423-be12-8e8523089313}{Geonorge}, to formats that enable network analysis in R (\code{tbl_graph} and \code{cppRouting}).
+The function \code{vegnett_to_R} can be used to convert the Norwegian
+road network, downloaded from \href{https://kartkatalog.geonorge.no/metadata/nvdb-ruteplan-nettverksdatasett/8d0f9066-34f9-4423-be12-8e8523089313}{Geonorge},
+into a list of five objects used for network analysis and routing in R
+(\code{graph}, \code{nodes}, \code{edges}, \code{graph_cppRouting_minutes}, and
+\code{graph_cppRouting_meters}).
+}
+\details{
+Convert the Norwegian road network (NVDB Ruteplan nettverksdatasett) into network graphs in R
 }
 \examples{
-vegnett_sampledata
-vegnett_list <- vegnett_to_R(vegnett = vegnett_sampledata,
-                             year = 2021,
-                             fromnodeID = "FROMNODEID",
-                             tonodeID = "TONODEID",
-                             FT_minutes = "FT_MINUTES",
-                             TF_minutes = "TF_MINUTES",
-                             meters = "SHAPE_LENGTH")
+vegnett_list <- vegnett_to_R(
+  vegnett = vegnett_sampledata,
+  year = 2021,
+  fromnodeID = "FROMNODEID",
+  tonodeID = "TONODEID",
+  FT_minutes = "FT_MINUTES",
+  TF_minutes = "TF_MINUTES",
+  meters = "SHAPE_LENGTH"
+)
 
 graph <- vegnett_list[[1]]
 nodes <- vegnett_list[[2]]
 edges <- vegnett_list[[3]]
 graph_cppRouting_minutes <- vegnett_list[[4]]
 graph_cppRouting_meters <- vegnett_list[[5]]
-
-graph
-nodes
-head(edges)
-head(graph_cppRouting_minutes$data)
-head(graph_cppRouting_minutes$coords)
-head(graph_cppRouting_minutes$dict)
-graph_cppRouting_minutes$nbnode
-
-head(graph_cppRouting_meters$data)
-head(graph_cppRouting_meters$coords)
-head(graph_cppRouting_meters$dict)
-graph_cppRouting_meters$nbnode
 
 }

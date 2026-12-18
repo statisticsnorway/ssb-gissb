@@ -3,7 +3,7 @@
 \encoding{UTF-8}
 \name{shortest_path_igraph}
 \alias{shortest_path_igraph}
-\title{Shortest path (igraph)}
+\title{Calculate shortest path or extract route geometry with igraph}
 \usage{
 shortest_path_igraph(
   from_node_ID,
@@ -14,40 +14,58 @@ shortest_path_igraph(
 )
 }
 \arguments{
-\item{from_node_ID}{Numeric value with the from node ID (if multiple node ID’s are to be used, see the function \code{\link[=shortest_path_cppRouting]{shortest_path_cppRouting()}}).}
+\item{from_node_ID}{Numeric or integer origin node ID (if multiple node IDs
+are to be used, see \code{\link[=shortest_path_cppRouting]{shortest_path_cppRouting()}}).}
 
-\item{to_node_ID}{Numeric value with the to node ID (if multiple node ID’s are to be used, see the function \code{\link[=shortest_path_cppRouting]{shortest_path_cppRouting()}}).}
+\item{to_node_ID}{Numeric or integer destination node ID (if multiple node IDs
+are to be used, see \code{\link[=shortest_path_cppRouting]{shortest_path_cppRouting()}}).}
 
-\item{graph_object}{The road network structured as a tidy graph (\code{tbl_graph} object). This can be created with the function \code{\link[=vegnett_to_R]{vegnett_to_R()}}.}
+\item{graph_object}{A \code{tbl_graph} or \code{igraph} object representing the road
+network, created by \code{\link[=vegnett_to_R]{vegnett_to_R()}}.}
 
-\item{unit}{Character vector with \code{minutes} to calculate the shortest path in minutes or \code{meters} for the shortest path in meters.}
+\item{unit}{Character string with \code{"minutes"} or \code{"meters"}. Default is
+\code{"minutes"}.}
 
-\item{path}{Logical. If \code{TRUE} the node link with the shortest path is returned.}
+\item{path}{Logical. If \code{TRUE}, returns the \code{igraph::shortest_paths()} result
+object (for use with \code{\link[=path_leaflet]{path_leaflet()}}). If \code{FALSE} (default), returns
+a one-row \code{tibble} with the total \code{length} along the shortest path.}
 }
 \value{
-Vector with the shortest path in minutes or meters. If \code{path = TRUE} the node link that the shortest path consists of is returned.
+If \code{path = FALSE}, a \code{tibble} with column \code{length}. If \code{path = TRUE},
+the list returned by \code{igraph::shortest_paths()}.
 }
 \description{
-The function \code{shortest_path_igraph} can be used to calculate the shortest path (either in minutes or meters) between nodes in the Norwegian road network. The function can also return the node link, i.e. path, that the shortest path consists of.
+The function \code{shortest_path_igraph} calculates the shortest
+path (either in minutes or meters) between a \code{from_node_ID} and
+\code{to_node_ID} in an \code{igraph} / \code{tbl_graph} road network object. The function
+can also return the node and edge links that the shortest path consists of.
+Before the function can be used, the road network must be converted to a
+\code{tbl_graph} object with \code{\link[=vegnett_to_R]{vegnett_to_R()}}.
 }
 \details{
-Before the function can be used, the road network must be converted to a \code{tbl_graph} object. This can be done with the function \code{\link[=vegnett_to_R]{vegnett_to_R()}}). There objects \code{graph} and \code{edges} needs to be loaded.
+Shortest path (igraph)
 }
 \examples{
-shortest_path_igraph(from_node_ID = 25,
-                     to_node_ID = 33,
-                     unit = "minutes",
-                     graph_object = graph_sampledata)
+shortest_path_igraph(
+  from_node_ID = 25,
+  to_node_ID = 33,
+  unit = "minutes",
+  graph_object = graph_sampledata
+)
 
-shortest_path_igraph(from_node_ID = 25,
-                     to_node_ID = 33,
-                     unit = "meters",
-                     graph_object = graph_sampledata)
+shortest_path_igraph(
+  from_node_ID = 25,
+  to_node_ID = 33,
+  unit = "meters",
+  graph_object = graph_sampledata
+)
 
-shortest_path_igraph(from_node_ID = 25,
-                     to_node_ID = 33,
-                     unit = "minutes",
-                     path = TRUE,
-                     graph_object = graph_sampledata)
+shortest_path_igraph(
+  from_node_ID = 25,
+  to_node_ID = 33,
+  unit = "minutes",
+  path = TRUE,
+  graph_object = graph_sampledata
+)
 
 }

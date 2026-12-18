@@ -3,29 +3,36 @@
 \encoding{UTF-8}
 \name{path_leaflet}
 \alias{path_leaflet}
-\title{Visualize the shortest path with Leaflet}
+\title{Plot shortest path route on an interactive Leaflet map}
 \usage{
 path_leaflet(path, graph_object = graph)
 }
 \arguments{
-\item{path}{Object (\code{list}) that has been created with the function \code{\link[=shortest_path_igraph]{shortest_path_igraph()}}, where \code{path = TRUE}.}
+\item{path}{Output (\code{list}) from \code{shortest_path_igraph(..., path = TRUE)}.}
 
-\item{graph_object}{The road network structured as a tidy graph (\code{tbl_graph} object). This can be done with the function \code{\link[=vegnett_to_R]{vegnett_to_R()}}.}
+\item{graph_object}{A \code{tbl_graph} or \code{igraph} object representing the road
+network, created by \code{\link[=vegnett_to_R]{vegnett_to_R()}}.}
 }
 \value{
-Interactive Leaflet map that shows the shortest path (in minutes or meters) between a chosen from and to node in the road network.
+A \code{leaflet} htmlwidget map object showing the shortest path between
+the chosen from and to node in the road network.
 }
 \description{
-The function \code{path_leaflet} visualizes the shortest path (in minutes or meters) that has been calculated with the function \code{\link[=shortest_path_igraph]{shortest_path_igraph()}} (where \code{path = TRUE}).
-Internet connection is required to load the background tiles.
+The function \code{path_leaflet} visualizes the shortest path (in
+minutes or meters) calculated with \code{\link[=shortest_path_igraph]{shortest_path_igraph()}} (where
+\code{path = TRUE}). Internet connection is required to load the background tiles.
+}
+\details{
+Visualize the shortest path with Leaflet
 }
 \examples{
-
-shortest_path_igraph(from_node_ID = 25,
-                             to_node_ID = 33,
-                             unit = "minutes",
-                             path = TRUE,
-                             graph_object = graph_sampledata) \%>\%
-                             path_leaflet(graph_object = graph_sampledata)
+shortest_path_igraph(
+  from_node_ID = 25,
+  to_node_ID = 33,
+  unit = "minutes",
+  path = TRUE,
+  graph_object = graph_sampledata
+) \%>\%
+  path_leaflet(graph_object = graph_sampledata)
 
 }
